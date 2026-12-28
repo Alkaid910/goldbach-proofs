@@ -19,7 +19,7 @@ def check_review(pr, reviews, checks, *, app_id, head, base, directory):
     demand(re.fullmatch(r"lean/Conjectures/[A-Za-z][A-Za-z0-9_]*/Contributors/[A-Za-z][A-Za-z0-9_]*/S[0-9]{6,}/", directory),
            "invalid submission root")
     latest = {}
-    for review in sorted(reviews, key=lambda r: r["id"]):
+    for review in sorted(reviews, key=lambda r: (r.get("submitted_at") or "", r["id"])):
         if review["user"]["id"] == pr["user"]["id"]:
             continue
         if review["state"] in {"CHANGES_REQUESTED", "APPROVED", "DISMISSED"}:

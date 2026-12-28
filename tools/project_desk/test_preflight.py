@@ -33,6 +33,13 @@ class GateTest(unittest.TestCase):
         self.assertEqual(dependencies(["Conjectures.New"], files.__getitem__),
                          ["Conjectures.Base", "Conjectures.Shared"])
 
+    def test_late_submission_of_older_draft(self):
+        self.review["submitted_at"] = "2026-01-01T12:00:00Z"
+        later = dict(self.review, id=10, state="CHANGES_REQUESTED", submitted_at="2026-01-01T12:01:00Z")
+        with self.assertRaisesRegex(ValueError, "changes requested"):
+            check_review(self.pr, [later, self.review], [self.run],
+                         app_id="4", head="head", base="base", directory=self.path)
+
     def test_inventory(self):
         good = ("100644", "A", self.path+"Main.lean")
         self.assertEqual(inventory([good], self.path), ["Conjectures.Sample.Contributors.Alice.S000001.Main"])
