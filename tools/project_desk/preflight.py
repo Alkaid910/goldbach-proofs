@@ -12,8 +12,8 @@ def demand(value, message):
         raise ValueError(message)
 
 
-def compatible_base(read, original, current, root):
-    """Match the project gate and reconciler. Allow unrelated Lean additions and new task notices."""
+def compatible_base(read, original, current, root, module):
+    """Match the project gate and reconciler. Allow only disjoint module and notice additions."""
     if original == current:
         return True
     if not all(re.fullmatch("[0-9a-f]{40}", sha) for sha in (original, current)):
@@ -30,11 +30,16 @@ def compatible_base(read, original, current, root):
         path = change.get("filename", "")
         if change.get("status") != "added" or change.get("previous_filename"):
             return False
-        if re.fullmatch(r"research/projects/[a-z0-9-]+/tasks/T[0-9]{6}\.json", path):
+        if re.fullmatch(r"research/projects/[a-z0-9-]+/tasks/T[0-9]{6,12}\.json", path):
             continue
-        if (not re.fullmatch(r"lean/Conjectures/[A-Za-z][A-Za-z0-9_]*/(?:[A-Za-z][A-Za-z0-9_]*/)*[A-Za-z][A-Za-z0-9_]*\.lean", path)
-                or path.casefold().startswith(root.casefold() + "/")):
+        if not re.fullmatch(r"lean/Conjectures/[A-Za-z][A-Za-z0-9_]*/(?:[A-Za-z][A-Za-z0-9_]*/)*[A-Za-z][A-Za-z0-9_]*\.lean", path):
             return False
+        # An added sibling cannot change the compiled import closure. Protect
+        # both Foo.lean and Foo/... even on case-insensitive filesystems.
+        if path.casefold().startswith(root.casefold() + "/"):
+            top = path[len(root)+1:].split("/", 1)[0].casefold()
+            if not path.startswith(root + "/") or top in (module.casefold(), module.casefold()+".lean"):
+                return False
     return True
 
 
@@ -63,7 +68,7 @@ def check_unused(target, names):
 def check_review(pr, reviews, checks, *, app_id, head, base, directory, read=None):
     demand(pr["state"] == "open" and not pr["draft"], "PR must be open for review")
     demand(pr["base"]["ref"] == "main" and pr["head"]["sha"] == head, "stale head or target")
-    root, _ = target_parts(directory)
+    root, module = target_parts(directory)
     # A PR's base SHA may be the snapshot at opening, not the current main ref.
     current = pr["base"]["sha"]
     if read is not None:
@@ -71,7 +76,7 @@ def check_review(pr, reviews, checks, *, app_id, head, base, directory, read=Non
         demand(main["ref"] == "refs/heads/main" and main["object"]["type"] == "commit", "missing main")
         current = main["object"]["sha"]
     if current != base:
-        demand(read is not None and compatible_base(read, base, current, root), "stale base")
+        demand(read is not None and compatible_base(read, base, current, root, module), "stale base")
     latest = {}
     for review in sorted(reviews, key=lambda r: (r.get("submitted_at") or "", r["id"])):
         if review["user"]["id"] == pr["user"]["id"]:

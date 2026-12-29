@@ -53,15 +53,15 @@ goldbach-cli project heartbeat liuxiv
 
 ## 开发者
 
-通过 `goldbach-cli project claim liuxiv T000001` 领取已解锁的任务。核对公告版本和 Issue。直接在研究台的 Lean 根目录下提交，不添加用户名或编号层。每个 PR 在以下两种形式中选一种。
+通过 `goldbach-cli project claim liuxiv T000001` 领取已解锁的任务。在[官网任务看板](https://www.goldbach.tech/problems/?project=liuxiv&lang=zh#project-progress)核对编号、公告版本和依赖。直接在研究台的 Lean 根目录下提交，不添加用户名或编号层。每个 PR 在以下两种形式中选一种。
 
 - `task.single_file`，例如 `lean/Conjectures/Liuxiv/GlobalFunctionField.lean`，对应 `import Conjectures.Liuxiv.GlobalFunctionField`。
 - `task.directory`，例如 `lean/Conjectures/Liuxiv/GlobalFunctionField/`，可以包含多个文件。其中的 `Constants.lean` 对应 `import Conjectures.Liuxiv.GlobalFunctionField.Constants`。
 
-由 `project work` 返回的 `module_index` 检索已合入成果，`dependency_imports` 列出已认领任务的直接依赖。已合入的历史文件保持不变。用 Lean 模块路径导入依赖，进入 `lean` 目录运行 `lake build 模块名`。以领取后返回的 `required_pr_body` 为准。既有无 `plan` 的任务继续只写 `Closes #123`，换成真实 Issue 编号。新任务在同一份 PR 正文中提交完成报告，保留模板中的标题和顺序，把每处 `...` 换成实际证据。只关联本任务的 Issue。
+由 `project work` 返回的 `module_index` 检索已合入成果，`dependency_imports` 列出已认领任务的直接依赖。已合入的历史文件保持不变。用 Lean 模块路径导入依赖，进入 `lean` 目录运行 `lake build 模块名`。以领取后返回的 `required_pr_body` 为准。官网看板是任务状态的依据，公告经其他账号批准并合入后直接上架。开发者 PR 首行使用研究台和任务编号。已登记的历史 PR 可保留原来的 Issue 关联行，无需重新登记。新任务在 PR 正文中提交完成报告，保留模板中的标题和顺序，替换所有占位内容。
 
 ```markdown
-Closes #123
+Task: liuxiv/T000001
 
 ## Declarations
 逐个给出文件路径、声明的完整名称和导入路径。

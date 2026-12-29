@@ -33,7 +33,7 @@ class GateTest(unittest.TestCase):
         self.assertEqual(dependencies(["Conjectures.New"], files.__getitem__),
                          ["Conjectures.Base", "Conjectures.Shared"])
 
-    def test_live_main_allows_new_announcements_and_unrelated_modules_only(self):
+    def test_live_main_allows_announcements_and_disjoint_modules_only(self):
         before, after = "a"*40, "b"*40
         self.pr["base"]["sha"] = before
         item = dict(filename="lean/Conjectures/Another/Result.lean", status="added")
@@ -54,7 +54,10 @@ class GateTest(unittest.TestCase):
         gate(files=[item, notice])
         with self.assertRaisesRegex(ValueError, "stale base"):
             gate(files=[dict(notice, status="modified")])
-        for path in ("lean/Conjectures/Sample/New.lean", "lean/Conjectures/sample/Other.lean",
+        gate(files=[item, dict(item, filename="lean/Conjectures/Sample/New.lean")])
+        gate(files=[dict(item, filename="lean/Conjectures/Sample/Another/Result.lean")])
+        for path in ("lean/Conjectures/Sample/GlobalFunctionField.lean",
+                     "lean/Conjectures/Sample/globalFunctionField/Extra.lean", "lean/Conjectures/sample/Other.lean",
                      "lean/CheckLemma.lean", "lean/lean-toolchain", ".github/workflows/project-desk.yml"):
             with self.assertRaisesRegex(ValueError, "stale base"):
                 gate(files=[item, dict(item, filename=path)])
